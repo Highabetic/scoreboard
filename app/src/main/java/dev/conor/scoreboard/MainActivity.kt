@@ -53,15 +53,18 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pluggedIn = true
 
-    // Too hot: first the message shows, then the scores stop and the phone may sleep.
+    // Resting means the scores and Wi-Fi setup are stopped and the phone is asleep. It happens
+    // when the phone is too hot, and in a power cut. Each has a short wait first.
     private var tooHot = false
+    private var restPlanned = false
     private var resting = false
     private val rest = Runnable {
-        Log.w(TeamFeed.TAG, "too hot, stopping until the phone cools down")
+        Log.w(TeamFeed.TAG, "resting: ${if (tooHot) "too hot" else "no wall power"}")
         resting = true
         feeds.forEach { it.stop() }
         wifiSetup.stop()
         applyPhoneScreen()
+        Kiosk.sleepNow(this)
     }
 
     private val powerReceiver = object : BroadcastReceiver() {
@@ -75,6 +78,7 @@ class MainActivity : Activity() {
                         applyPhoneScreen()
                     }
                     checkHeat(intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE))
+                    planRest()
                 }
                 // Someone or something pressed the power button. Wake back up, or HDMI goes dark.
                 Intent.ACTION_SCREEN_OFF -> handler.postDelayed({
@@ -225,13 +229,19 @@ class MainActivity : Activity() {
         tooHot = now
         board.tooHot = now
         Log.w(TeamFeed.TAG, "battery at ${temperature / 10f} C, ${if (now) "too hot" else "cool again"}")
-        if (now) {
-            handler.postDelayed(rest, HeatRules.MESSAGE_MS)
+    }
+
+    private fun planRest() {
+        val needed = tooHot || !pluggedIn
+        if (needed == restPlanned) return
+        restPlanned = needed
+        if (needed) {
+            handler.postDelayed(rest, if (tooHot) HeatRules.MESSAGE_MS else POWER_CUT_WAIT_MS)
         } else if (resting) {
             wakeUp()
             recreate() // starts everything fresh
         } else {
-            handler.removeCallbacks(rest) // cooled down before the scores were stopped
+            handler.removeCallbacks(rest) // fine again before the scores were stopped
         }
     }
 
@@ -244,7 +254,7 @@ class MainActivity : Activity() {
     }
 
     // With HDMI: phone stays awake, black, lowest brightness. Without: scoreboard on the phone.
-    // In a power cut the phone is allowed to sleep, so the battery lasts as long as possible:
+    // In a power cut the phone is put to sleep, so the battery lasts as long as possible:
     // a Samsung phone that runs completely flat doesn't turn itself back on.
     private fun applyPhoneScreen() {
         val hdmi = presentation != null
@@ -264,6 +274,10 @@ class MainActivity : Activity() {
             }
         }
         window.attributes = attrs
+    }
+
+    private companion object {
+        const val POWER_CUT_WAIT_MS = 60_000L // ignores flickers
     }
 
     private class BoardPresentation(

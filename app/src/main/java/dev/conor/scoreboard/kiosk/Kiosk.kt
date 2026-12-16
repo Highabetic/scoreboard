@@ -64,6 +64,12 @@ object Kiosk {
         }
     }
 
+    // Samsung keeps the phone awake for as long as HDMI is connected, so waiting for it to
+    // fall asleep doesn't work.
+    fun sleepNow(context: Context) {
+        if (isOwner(context)) attempt("sleep now") { dpm(context).lockNow() }
+    }
+
     @Suppress("DEPRECATION")
     fun release(context: Context) {
         if (!isOwner(context)) return

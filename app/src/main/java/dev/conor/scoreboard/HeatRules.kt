@@ -1,10 +1,10 @@
 package dev.conor.scoreboard
 
-// When the phone's battery gets too hot, the scoreboard says so for two minutes, then stops
+// When the phone's battery gets too hot, the scoreboard says so for 30 seconds, then stops
 // and lets the phone sleep. It starts again by itself once the battery has cooled down.
 // Normal is about 34 C in a box. Android has its own protection on top of this.
 object HeatRules {
-    const val MESSAGE_MS = 2 * 60_000L
+    const val MESSAGE_MS = 30_000L
 
     // Android reports tenths of a degree C
     private const val TOO_HOT = 450
