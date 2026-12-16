@@ -106,18 +106,26 @@ class ScoreboardView(
     private fun drawSetup(c: Canvas, s: SetupScreen) {
         setupText(c, "SCOREBOARD WI-FI", CENTER_X, 75f, 64f, Color.WHITE, 980f)
         if (s.joinQr == null || s.pageUrl == null) {
-            s.status?.let { setupText(c, it, CENTER_X, 400f, 56f, AMBER, 980f) }
+            s.status?.let { setupText(c, it, CENTER_X, 370f, 56f, AMBER, 980f) }
+            if (s.countdownTo > 0) setupText(c, "Back to setup in ${timeLeft(s)}", CENTER_X, 470f, 56f, Color.WHITE, 980f)
             return
         }
         setupText(c, s.status ?: "Scan both codes with your phone's camera, left one first", CENTER_X, 135f, 42f, AMBER, 980f)
         drawStep(c, 226f, "1. SCAN THIS FIRST", s.joinQr)
         drawStep(c, 798f, "2. PICK YOUR WI-FI", s.pageUrl)
+        if (s.countdownTo > 0) {
+            setupText(c, "Trying your", CENTER_X, 345f, 36f, LIGHT, 215f)
+            setupText(c, "saved Wi-Fi in", CENTER_X, 385f, 36f, LIGHT, 215f)
+            setupText(c, timeLeft(s), CENTER_X, 475f, 90f, AMBER, 215f)
+        }
         setupText(c, "Wi-Fi: ${s.ssid}", 226f, 616f, 32f, LIGHT)
         setupText(c, "Password: ${s.password}", 226f, 656f, 32f, LIGHT)
         setupText(c, s.pageUrl, 798f, 616f, 32f, LIGHT)
         setupText(c, "Phone says there's no internet? Stay connected anyway.", CENTER_X, 706f, 34f, Color.WHITE, 980f)
         setupText(c, "Page won't open? Turn off mobile data, then scan 2 again.", CENTER_X, 750f, 34f, Color.WHITE, 980f)
     }
+
+    private fun timeLeft(s: SetupScreen) = Format.countdown(s.countdownTo - SystemClock.elapsedRealtime())
 
     private fun drawStep(c: Canvas, x: Float, title: String, content: String) {
         setupText(c, title, x, 205f, 44f, Color.WHITE)

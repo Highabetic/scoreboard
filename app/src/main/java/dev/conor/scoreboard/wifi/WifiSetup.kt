@@ -17,11 +17,12 @@ import dev.conor.scoreboard.kiosk.Kiosk
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
-// Watches the Wi-Fi. If no saved network connects for a couple of minutes, it shows QR codes:
+// Watches the Wi-Fi. If no saved network connects for 30 seconds, it shows QR codes:
 // one joins a temporary hotspot on this phone, the other opens a page to pick a network.
-// While the codes are up it stops every few minutes to try the saved networks again, so a
-// router restart fixes itself. Only works in kiosk mode, because Android doesn't let normal
-// apps change Wi-Fi networks.
+// The phone's own Wi-Fi is off while the hotspot runs, so every 3 minutes the codes go away for
+// a moment to try the saved networks again. That way a power cut or router restart fixes itself.
+// Both have a countdown on screen, so nobody is surprised when the codes change.
+// Only works in kiosk mode, because Android doesn't let normal apps change Wi-Fi networks.
 //
 // Everything here runs on its own thread. Being connected to Wi-Fi with no internet doesn't
 // count: that's "CAN'T REACH SCORES", and a new password wouldn't fix it.
@@ -94,7 +95,7 @@ class WifiSetup(private val context: Context, private val board: BoardModel) {
         Log.i(TeamFeed.TAG, "Wi-Fi setup starting")
         Kiosk.setLocation(context, true)
         if (!wifi.isWifiEnabled) wifi.isWifiEnabled = true
-        board.setup = SetupScreen(status = "Looking for Wi-Fi networks…")
+        board.setup = SetupScreen(status = "Getting the setup codes ready…")
         wifi.startScan()
         // The list has to be read before the hotspot starts, because the hotspot can stop scanning.
         handler.postDelayed({
@@ -144,18 +145,19 @@ class WifiSetup(private val context: Context, private val board: BoardModel) {
         }
         val url = "http://$address:${SetupServer.PORT}"
         Log.i(TeamFeed.TAG, "Wi-Fi setup ready at $url")
-        board.setup = SetupScreen(message, WifiText.joinQr(ssid, password), url, ssid, password)
         setupSince = SystemClock.elapsedRealtime()
-        handler.postDelayed(::whileShowing, 5_000)
+        board.setup = SetupScreen(message, WifiText.joinQr(ssid, password), url, ssid,
+            countdownTo = setupSince + showMs, password = password)
+        handler.postDelayed(::whileShowing, 1_000)
     }
 
     private fun whileShowing() {
-        val now = SystemClock.elapsedRealtime()
         if (connected() && !testing) return finishSetup()
-        val lastUsed = maxOf(setupSince, server?.lastRequestAt ?: 0L)
-        // Don't pull the hotspot out from under someone who's typing a password.
-        if (now - lastUsed > showMs) return retrySavedNetworks()
-        handler.postDelayed(::whileShowing, 5_000)
+        // Opening or using the setup page starts the countdown over.
+        val until = maxOf(setupSince, server?.lastRequestAt ?: 0L) + showMs
+        if (SystemClock.elapsedRealtime() >= until) return retrySavedNetworks()
+        board.setup = board.setup?.copy(countdownTo = until)
+        handler.postDelayed(::whileShowing, 1_000)
     }
 
     private fun hotspotAddress(): String? {
@@ -178,13 +180,14 @@ class WifiSetup(private val context: Context, private val board: BoardModel) {
         handler.removeCallbacksAndMessages(null) // only one thing in progress at a time
         closeHotspot()
         testing = false
-        board.setup = SetupScreen(status = "Trying your saved Wi-Fi…")
+        board.setup = SetupScreen(status = "Trying your saved Wi-Fi…",
+            countdownTo = SystemClock.elapsedRealtime() + HOTSPOT_OFF_MS + RETRY_MS)
         handler.postDelayed({ // Wi-Fi ignores requests until the hotspot is fully off
             if (!wifi.isWifiEnabled) wifi.isWifiEnabled = true
             wifi.configuredNetworks?.forEach { wifi.enableNetwork(it.networkId, false) }
             wifi.reconnect()
-            waitForWifi(60_000, null, onSuccess = ::finishSetup, onFail = ::beginSetup)
-        }, 4_000)
+            waitForWifi(RETRY_MS, null, onSuccess = ::finishSetup, onFail = ::beginSetup)
+        }, HOTSPOT_OFF_MS)
     }
 
     private fun connect(ssid: String, password: String) {
@@ -277,7 +280,9 @@ class WifiSetup(private val context: Context, private val board: BoardModel) {
     }
 
     companion object {
-        private const val WAIT_MS = 2 * 60_000L // offline this long before the codes appear
-        private const val SHOW_MS = 5 * 60_000L // codes stay up this long between retries
+        private const val WAIT_MS = 30_000L // offline this long before the codes appear
+        private const val HOTSPOT_OFF_MS = 4_000L
+        private const val RETRY_MS = 30_000L // how long to try the saved networks
+        private const val SHOW_MS = 3 * 60_000L // codes stay up this long after the last tap on the setup page
     }
 }

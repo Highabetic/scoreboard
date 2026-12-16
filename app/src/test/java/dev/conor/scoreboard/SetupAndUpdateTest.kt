@@ -65,6 +65,14 @@ class SetupAndUpdateTest {
     }
 
     @Test
+    fun countsDown() {
+        assertEquals("3:00", Format.countdown(180_000))
+        assertEquals("2:05", Format.countdown(124_200))
+        assertEquals("0:01", Format.countdown(1))
+        assertEquals("0:00", Format.countdown(-500))
+    }
+
+    @Test
     fun restsWhenHotUntilCool() {
         assertFalse(HeatRules.shouldRest(false, 344))
         assertFalse(HeatRules.shouldRest(false, 449))

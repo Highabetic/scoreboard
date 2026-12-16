@@ -121,5 +121,6 @@ data class SetupScreen(
     val joinQr: String? = null,
     val pageUrl: String? = null,
     val ssid: String? = null,
+    val countdownTo: Long = 0, // SystemClock.elapsedRealtime() when the codes go away or come back, 0 for none
     val password: String? = null, // of the temporary hotspot, never of anyone's home Wi-Fi
 )
