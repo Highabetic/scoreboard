@@ -93,9 +93,11 @@ class Updater(private val context: Context, private val board: BoardModel) {
     }
 
     // Android checks the signature too. This catches a bad file before it gets that far.
+    // GET_SIGNATURES is the old way, but on Android 10 the new way comes back empty for a downloaded file.
+    @Suppress("DEPRECATION")
     private fun verify(apk: File) {
         val pm = context.packageManager
-        val flags = PackageManager.GET_SIGNING_CERTIFICATES
+        val flags = PackageManager.GET_SIGNATURES
         val new = pm.getPackageArchiveInfo(apk.path, flags) ?: throw IOException("not a valid app file")
         val mine = pm.getPackageInfo(context.packageName, flags)
         if (new.packageName != mine.packageName) throw IOException("wrong app: ${new.packageName}")
@@ -103,8 +105,9 @@ class Updater(private val context: Context, private val board: BoardModel) {
         if (signers(new).isEmpty() || signers(new) != signers(mine)) throw IOException("signed with a different key")
     }
 
+    @Suppress("DEPRECATION")
     private fun signers(info: PackageInfo): Set<String> =
-        info.signingInfo?.apkContentsSigners.orEmpty().map { it.toCharsString() }.toSet()
+        info.signatures.orEmpty().map { it.toCharsString() }.toSet()
 
     private fun install(apk: File) {
         val installer = context.packageManager.packageInstaller
