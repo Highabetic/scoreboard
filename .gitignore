@@ -26,3 +26,7 @@ presentation-test/
 *.zip
 *.jks
 keystore.properties
+
+# Kotlin and Java crash logs
+.kotlin/
+hs_err_pid*.log
