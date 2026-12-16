@@ -131,8 +131,8 @@ class Updater(private val context: Context, private val board: BoardModel) {
 object UpdateRules {
     class Release(val version: Int, val url: String)
 
-    // Between 4 and 5 AM, once per day
-    fun isDue(now: LocalDateTime, lastCheck: String?) = now.hour == 4 && lastCheck != now.toLocalDate().toString()
+    // Once per day, at 4 AM. If the scoreboard had no power or Wi-Fi then, as soon as it's back.
+    fun isDue(now: LocalDateTime, lastCheck: String?) = now.hour >= 4 && lastCheck != now.toLocalDate().toString()
 
     fun parse(json: JSONObject): Release? {
         val version = Regex("v(\\d+)").matchEntire(json.optString("tag_name"))?.groupValues?.get(1)?.toIntOrNull()

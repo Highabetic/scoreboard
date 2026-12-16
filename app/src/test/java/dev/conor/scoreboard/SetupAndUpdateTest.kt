@@ -59,7 +59,20 @@ class SetupAndUpdateTest {
         assertTrue(UpdateRules.isDue(fourAm, null))
         assertTrue(UpdateRules.isDue(fourAm, "2026-12-19"))
         assertFalse(UpdateRules.isDue(fourAm, "2026-12-20"))
-        assertFalse(UpdateRules.isDue(fourAm.withHour(13), null))
+        assertFalse(UpdateRules.isDue(fourAm.withHour(3), "2026-12-19"))
+        assertTrue(UpdateRules.isDue(fourAm.withHour(13), "2026-12-19")) // missed 4 AM, catch up
+        assertFalse(UpdateRules.isDue(fourAm.withHour(13), "2026-12-20"))
+    }
+
+    @Test
+    fun restsWhenHotUntilCool() {
+        assertFalse(HeatRules.shouldRest(false, 344))
+        assertFalse(HeatRules.shouldRest(false, 449))
+        assertTrue(HeatRules.shouldRest(false, 450))
+        assertTrue(HeatRules.shouldRest(true, 420))
+        assertFalse(HeatRules.shouldRest(true, 400))
+        assertFalse(HeatRules.shouldRest(false, Int.MIN_VALUE)) // no reading: change nothing
+        assertTrue(HeatRules.shouldRest(true, Int.MIN_VALUE))
     }
 
     @Test

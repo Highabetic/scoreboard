@@ -19,3 +19,10 @@ app/src/main/assets/teams/
 
 # Throwaway test app
 presentation-test/
+
+# Any packed copy of the signing key
+*.tar.gz
+*.tgz
+*.zip
+*.jks
+keystore.properties

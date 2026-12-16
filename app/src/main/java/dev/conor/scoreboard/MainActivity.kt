@@ -18,6 +18,7 @@ import android.view.Display
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import dev.conor.scoreboard.kiosk.KeepRunningService
 import dev.conor.scoreboard.kiosk.Kiosk
 import dev.conor.scoreboard.kiosk.Watchdog
 import dev.conor.scoreboard.mlb.MlbFeed
@@ -52,6 +53,17 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pluggedIn = true
 
+    // Too hot: first the message shows, then the scores stop and the phone may sleep.
+    private var tooHot = false
+    private var resting = false
+    private val rest = Runnable {
+        Log.w(TeamFeed.TAG, "too hot, stopping until the phone cools down")
+        resting = true
+        feeds.forEach { it.stop() }
+        wifiSetup.stop()
+        applyPhoneScreen()
+    }
+
     private val powerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
@@ -59,12 +71,14 @@ class MainActivity : Activity() {
                     val now = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                     if (now != pluggedIn) {
                         pluggedIn = now
+                        KeepRunningService.set(context, pluggedIn)
                         applyPhoneScreen()
                     }
+                    checkHeat(intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE))
                 }
                 // Someone or something pressed the power button. Wake back up, or HDMI goes dark.
                 Intent.ACTION_SCREEN_OFF -> handler.postDelayed({
-                    if (pluggedIn && presentation != null) wakeUp()
+                    if (pluggedIn && !resting && presentation != null) wakeUp()
                 }, 1_000)
             }
         }
@@ -112,7 +126,7 @@ class MainActivity : Activity() {
         val broken = crashes >= 3
         if (broken) {
             Log.e(TeamFeed.TAG, "crashed $crashes times in a row, checking for an update first")
-            handler.postDelayed({ feeds.forEach { it.start() } }, 45_000)
+            handler.postDelayed({ if (!resting) feeds.forEach { it.start() } }, 45_000)
         } else {
             feeds.forEach { it.start() }
         }
@@ -124,6 +138,7 @@ class MainActivity : Activity() {
             it.start(checkNow = broken || intent.getBooleanExtra("updateNow", false))
         }
 
+        KeepRunningService.set(this, pluggedIn)
         registerReceiver(powerReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -195,6 +210,8 @@ class MainActivity : Activity() {
             try {
                 p.show()
                 presentation = p
+                // The panel was just turned back on while the phone was asleep.
+                if (pluggedIn && !resting && !getSystemService(PowerManager::class.java).isInteractive) wakeUp()
             } catch (e: WindowManager.InvalidDisplayException) {
                 Log.e(TeamFeed.TAG, "couldn't show on HDMI", e)
             }
@@ -202,12 +219,28 @@ class MainActivity : Activity() {
         applyPhoneScreen()
     }
 
+    private fun checkHeat(temperature: Int) {
+        val now = HeatRules.shouldRest(tooHot, temperature)
+        if (now == tooHot) return
+        tooHot = now
+        board.tooHot = now
+        Log.w(TeamFeed.TAG, "battery at ${temperature / 10f} C, ${if (now) "too hot" else "cool again"}")
+        if (now) {
+            handler.postDelayed(rest, HeatRules.MESSAGE_MS)
+        } else if (resting) {
+            wakeUp()
+            recreate() // starts everything fresh
+        } else {
+            handler.removeCallbacks(rest) // cooled down before the scores were stopped
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun wakeUp() {
-        Log.i(TeamFeed.TAG, "phone went to sleep, waking it")
+        Log.i(TeamFeed.TAG, "waking the phone's screen")
         getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "scoreboard:wake")
-            .acquire(3_000)
+            .acquire(30_000) // long enough for the panel to come back
     }
 
     // With HDMI: phone stays awake, black, lowest brightness. Without: scoreboard on the phone.
@@ -217,7 +250,7 @@ class MainActivity : Activity() {
         val hdmi = presentation != null
         val attrs = window.attributes
         if (hdmi) {
-            if (pluggedIn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (pluggedIn && !resting) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             // 0.01 rather than 0: 0 means "backlight off", which could count as the screen being off.
             attrs.screenBrightness = 0.01f

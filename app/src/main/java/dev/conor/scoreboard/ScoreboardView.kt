@@ -77,8 +77,10 @@ class ScoreboardView(
         canvas.clipRect(0f, 0f, W, H)
 
         val setup = board.setup
-        val celebration = if (setup == null) board.celebration() else null
-        if (setup != null) {
+        val celebration = if (setup == null && !board.tooHot) board.celebration() else null
+        if (board.tooHot) {
+            drawTooHot(canvas)
+        } else if (setup != null) {
             drawSetup(canvas, setup)
         } else if (celebration != null) {
             drawCelebration(canvas, celebration)
@@ -89,6 +91,14 @@ class ScoreboardView(
             canvas.drawRect(0f, HALF - 2f, W, HALF + 2f, fill)
         }
         canvas.restore()
+    }
+
+    private fun drawTooHot(c: Canvas) {
+        setupText(c, "TOO HOT", CENTER_X, 250f, 170f, AMBER, 980f)
+        setupText(c, "Turning off for a while to cool down.", CENTER_X, 370f, 56f, Color.WHITE, 980f)
+        setupText(c, "Scores come back by themselves.", CENTER_X, 445f, 56f, Color.WHITE, 980f)
+        setupText(c, "Still says NO SIGNAL an hour from now?", CENTER_X, 590f, 46f, LIGHT, 980f)
+        setupText(c, "Turn the screen off and on with its remote or buttons.", CENTER_X, 650f, 46f, LIGHT, 980f)
     }
 
     // ---------- Wi-Fi setup ----------

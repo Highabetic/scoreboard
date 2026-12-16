@@ -15,6 +15,9 @@ class BoardModel {
     // While this is set, the Wi-Fi setup screen covers everything.
     @Volatile var setup: SetupScreen? = null
 
+    // While this is set, the "too hot" message covers everything, even Wi-Fi setup.
+    @Volatile var tooHot = false
+
     private val queue = ArrayDeque<ScoringEvent>()
     private var current: ScoringEvent? = null
     private var currentUntil = 0L
