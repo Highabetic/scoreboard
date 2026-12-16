@@ -94,22 +94,22 @@ class ScoreboardView(
     // ---------- Wi-Fi setup ----------
 
     private fun drawSetup(c: Canvas, s: SetupScreen) {
-        centerTextAt(c, "SCOREBOARD WI-FI", CENTER_X, 75f, 64f, Color.WHITE, 980f)
+        setupText(c, "SCOREBOARD WI-FI", CENTER_X, 75f, 64f, Color.WHITE, 980f)
         if (s.joinQr == null || s.pageUrl == null) {
-            s.status?.let { centerTextAt(c, it, CENTER_X, 400f, 56f, AMBER, 980f) }
+            s.status?.let { setupText(c, it, CENTER_X, 400f, 56f, AMBER, 980f) }
             return
         }
-        centerTextAt(c, s.status ?: "Scan both codes with your phone's camera, left one first", CENTER_X, 135f, 42f, AMBER, 980f)
+        setupText(c, s.status ?: "Scan both codes with your phone's camera, left one first", CENTER_X, 135f, 42f, AMBER, 980f)
         drawStep(c, 226f, "1. SCAN THIS FIRST", s.joinQr)
         drawStep(c, 798f, "2. PICK YOUR WI-FI", s.pageUrl)
-        centerTextAt(c, "Wi-Fi: ${s.ssid}", 226f, 616f, 32f, LIGHT)
-        centerTextAt(c, "Password: ${s.password}", 226f, 656f, 32f, LIGHT)
-        centerTextAt(c, s.pageUrl, 798f, 616f, 32f, LIGHT)
-        centerTextAt(c, "If your phone says there's no internet, stay connected anyway", CENTER_X, 732f, 38f, Color.WHITE, 980f)
+        setupText(c, "Wi-Fi: ${s.ssid}", 226f, 616f, 32f, LIGHT)
+        setupText(c, "Password: ${s.password}", 226f, 656f, 32f, LIGHT)
+        setupText(c, s.pageUrl, 798f, 616f, 32f, LIGHT)
+        setupText(c, "If your phone says there's no internet, stay connected anyway", CENTER_X, 732f, 38f, Color.WHITE, 980f)
     }
 
     private fun drawStep(c: Canvas, x: Float, title: String, content: String) {
-        centerTextAt(c, title, x, 205f, 44f, Color.WHITE)
+        setupText(c, title, x, 205f, 44f, Color.WHITE)
         val modules = qrCache.getOrPut(content) {
             QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 4))
         }
@@ -128,7 +128,7 @@ class ScoreboardView(
         fill.isAntiAlias = true
     }
 
-    private fun centerTextAt(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, maxWidth: Float = 430f) {
+    private fun setupText(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, maxWidth: Float = 430f) {
         text.textSize = size
         text.color = color
         val width = text.measureText(s)
