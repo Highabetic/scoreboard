@@ -1,0 +1,21 @@
+# Family details and secrets: never commit
+SPEC.md
+CLAUDE.md
+*.jks
+*.keystore
+keystore.properties
+signing/
+
+# Build output
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+
+# Team logos and colors are downloaded by scripts/fetch_team_assets.py (trademarks)
+app/src/main/assets/logos/
+app/src/main/assets/teams/
+
+# Throwaway test app
+presentation-test/
