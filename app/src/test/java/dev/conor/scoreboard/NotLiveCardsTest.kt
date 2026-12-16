@@ -19,6 +19,7 @@ class NotLiveCardsTest {
         when (it) {
             is FinalCard -> "FINAL ${it.result}"
             is UpcomingCard -> "NEXT ${it.start}" + (it.overrideLabel?.let { l -> " $l" } ?: "") + (if (it.preseason) " pre" else "")
+            is SeasonStartCard -> "SEASON STARTS " + Format.dayDate(it.start, zone)
             is MessageCard -> it.lines.joinToString(" ")
         }
     }
@@ -34,7 +35,7 @@ class NotLiveCardsTest {
     @Test
     fun nextSeasonScheduleOut() {
         val games = listOf(game("1", "2026-09-26T23:00:00Z", 2026, GameState.FINAL), game("2", "2027-02-19T18:05:00Z", 2027, GameState.UPCOMING, Phase.PRESEASON))
-        assertEquals(listOf("FINAL W", "SEASON STARTS FEB 19"), describe(NotLiveCards.build(our, games, now, zone) { error("not asked") }))
+        assertEquals(listOf("FINAL W", "SEASON STARTS FRI FEB 19"), describe(NotLiveCards.build(our, games, now, zone) { error("not asked") }))
     }
 
     @Test

@@ -6,11 +6,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object Format {
-    private val shortDate = DateTimeFormatter.ofPattern("MMM d", Locale.US)
     private val dayDate = DateTimeFormatter.ofPattern("EEE MMM d", Locale.US)
     private val time = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
-
-    fun shortDate(i: Instant, zone: ZoneId): String = shortDate.format(i.atZone(zone)).uppercase()
 
     fun dayDate(i: Instant, zone: ZoneId): String = dayDate.format(i.atZone(zone)).uppercase()
 

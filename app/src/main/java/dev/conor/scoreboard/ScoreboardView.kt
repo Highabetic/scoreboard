@@ -152,6 +152,7 @@ class ScoreboardView(
                 when (val card = state.cards[index]) {
                     is FinalCard -> drawFinal(c, card, top)
                     is UpcomingCard -> drawUpcoming(c, card, top)
+                    is SeasonStartCard -> drawSeasonStart(c, card, top)
                     is MessageCard -> drawMessage(c, card.our, card.lines, top)
                 }
             }
@@ -269,6 +270,23 @@ class ScoreboardView(
         val time = if (card.timeKnown) Format.time(card.start, zone) else "TIME TBD"
         centerText(c, time, top + 248f, 56f, Color.WHITE)
         if (card.preseason) centerText(c, "(PRESEASON)", top + 310f, 34f, LIGHT)
+    }
+
+    // Laid out like the next game, but the opponent is a mystery box.
+    private fun drawSeasonStart(c: Canvas, card: SeasonStartCard, top: Float) {
+        drawLogo(c, card.our, AWAY_BLOCK_X, top + 165f, 190f)
+        centerTextAt(c, card.our.abbr, AWAY_BLOCK_X, top + 310f, 36f, LIGHT)
+
+        rect.set(HOME_BLOCK_X - 85f, top + 80f, HOME_BLOCK_X + 85f, top + 250f)
+        fill.color = Color.BLACK
+        c.drawRoundRect(rect, 18f, 18f, fill)
+        stroke.color = MUTED
+        c.drawRoundRect(rect, 18f, 18f, stroke)
+        centerTextAt(c, "?", HOME_BLOCK_X, top + 209f, 124f, Color.WHITE)
+        centerTextAt(c, "TBD", HOME_BLOCK_X, top + 310f, 36f, LIGHT)
+
+        centerText(c, "SEASON STARTS", top + 145f, 58f, AMBER)
+        centerText(c, Format.dayDate(card.start, zone), top + 222f, 56f, Color.WHITE)
     }
 
     private fun drawMessage(c: Canvas, our: TeamRef, lines: List<String>, top: Float, dim: Boolean = false) {

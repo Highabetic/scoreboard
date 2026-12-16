@@ -18,8 +18,8 @@ android {
         applicationId = "dev.conor.scoreboard"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "4"
+        versionCode = 5
+        versionName = "5"
         // "owner/name" of the public GitHub repo that updates come from (gradle.properties)
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
     }

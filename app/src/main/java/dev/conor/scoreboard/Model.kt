@@ -93,6 +93,9 @@ data class UpcomingCard(
     val overrideLabel: String? = null, // "POSTPONED" replaces NEXT / TODAY / TONIGHT
 ) : Card
 
+// Off-season: our team against a mystery box, with the date of the first game.
+data class SeasonStartCard(val our: TeamRef, val start: Instant) : Card
+
 data class MessageCard(val our: TeamRef, val lines: List<String>) : Card
 
 // ---------- Scoring ----------

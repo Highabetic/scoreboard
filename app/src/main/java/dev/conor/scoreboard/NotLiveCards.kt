@@ -30,7 +30,7 @@ object NotLiveCards {
                 cards += upcoming(next)
             } else {
                 cards += finalCard(our, last)
-                cards += MessageCard(our, listOf("SEASON STARTS", Format.shortDate(next.start, zone)))
+                cards += SeasonStartCard(our, next.start)
             }
             return NotLive(cards)
         }
