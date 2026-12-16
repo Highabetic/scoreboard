@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import dev.conor.scoreboard.kiosk.Kiosk
+import dev.conor.scoreboard.kiosk.Watchdog
 import dev.conor.scoreboard.mlb.MlbFeed
 import dev.conor.scoreboard.nfl.NflFeed
 import dev.conor.scoreboard.update.Updater
@@ -95,15 +96,26 @@ class MainActivity : Activity() {
         )
         if (nflReplay != null || mlbReplay != null) Log.i(TeamFeed.TAG, "replay: nfl=$nflReplay mlb=$mlbReplay")
 
-        // Three quick crashes in a row means this version is broken. Leave the scores off and
-        // look for a fixed version, since nobody at the scoreboard can do it by hand.
-        val prefs = getSharedPreferences("starts", MODE_PRIVATE)
-        val quickStarts = prefs.getInt("count", 0)
-        prefs.edit().putInt("count", quickStarts + 1).commit()
-        handler.postDelayed({ prefs.edit().putInt("count", 0).apply() }, 60_000)
-        val broken = quickStarts >= 3
-        if (broken) Log.e(TeamFeed.TAG, "crashed $quickStarts times in a row, checking for an update first")
-        else feeds.forEach { it.start() }
+        // Three crashes without a good minute in between means this version may be broken. Look for
+        // a fixed version before starting the scores, since nobody at the scoreboard can do it by hand.
+        CrashCounter.install(applicationContext)
+        val crashes = CrashCounter.count(this)
+        handler.postDelayed({ CrashCounter.reset(this) }, 60_000)
+        handler.post(object : Runnable {
+            override fun run() {
+                Watchdog.checkIn(this@MainActivity)
+                // After a crash the lock can fail to come back. Does nothing if it's already on.
+                if (hasWindowFocus()) Kiosk.lockDown(this@MainActivity)
+                handler.postDelayed(this, Watchdog.CHECK_IN_MS)
+            }
+        })
+        val broken = crashes >= 3
+        if (broken) {
+            Log.e(TeamFeed.TAG, "crashed $crashes times in a row, checking for an update first")
+            handler.postDelayed({ feeds.forEach { it.start() } }, 45_000)
+        } else {
+            feeds.forEach { it.start() }
+        }
 
         wifiSetup = WifiSetup(this, board).also { 
             it.start(intent.getBooleanExtra("wifiSetup", false), intent.getIntExtra("wifiSetupSec", 0))

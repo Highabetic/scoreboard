@@ -105,7 +105,8 @@ class ScoreboardView(
         setupText(c, "Wi-Fi: ${s.ssid}", 226f, 616f, 32f, LIGHT)
         setupText(c, "Password: ${s.password}", 226f, 656f, 32f, LIGHT)
         setupText(c, s.pageUrl, 798f, 616f, 32f, LIGHT)
-        setupText(c, "If your phone says there's no internet, stay connected anyway", CENTER_X, 732f, 38f, Color.WHITE, 980f)
+        setupText(c, "Phone says there's no internet? Stay connected anyway.", CENTER_X, 706f, 34f, Color.WHITE, 980f)
+        setupText(c, "Page won't open? Turn off mobile data, then scan 2 again.", CENTER_X, 750f, 34f, Color.WHITE, 980f)
     }
 
     private fun drawStep(c: Canvas, x: Float, title: String, content: String) {

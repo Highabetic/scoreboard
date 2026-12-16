@@ -40,6 +40,7 @@ class SetupServer(
     fun stop() = socket.close()
 
     private fun handle(client: Socket) {
+        Log.i(TeamFeed.TAG, "setup page: a phone connected")
         client.soTimeout = 10_000
         val input = client.getInputStream().buffered()
         val request = readLine(input) ?: return
@@ -52,6 +53,7 @@ class SetupServer(
             }
         }
         lastRequestAt = SystemClock.elapsedRealtime()
+        Log.i(TeamFeed.TAG, "setup page: ${request.take(40)}")
 
         if (!request.startsWith("POST /connect ")) {
             send(client, formPage(message))

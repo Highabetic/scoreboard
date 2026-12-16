@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import dev.conor.scoreboard.MainActivity
@@ -40,6 +41,7 @@ object Kiosk {
             dpm.addPersistentPreferredActivity(admin, home, ComponentName(activity, MainActivity::class.java))
         }
         attempt("no lock screen") { dpm.setKeyguardDisabled(admin, true) }
+        attempt("no error popups") { dpm.addUserRestriction(admin, UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS) }
         attempt("no status bar") { dpm.setStatusBarDisabled(admin, true) }
         attempt("location permission") {
             dpm.setPermissionGrantState(admin, activity.packageName,
@@ -67,6 +69,7 @@ object Kiosk {
         if (!isOwner(context)) return
         val dpm = dpm(context)
         val admin = admin(context)
+        attempt("error popups back") { dpm.clearUserRestriction(admin, UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS) }
         attempt("status bar back") { dpm.setStatusBarDisabled(admin, false) }
         attempt("lock screen back") { dpm.setKeyguardDisabled(admin, false) }
         attempt("home screen back") { dpm.clearPackagePersistentPreferredActivities(admin, context.packageName) }
